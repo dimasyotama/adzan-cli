@@ -29,6 +29,7 @@ class Adzan < Formula
     bin.install "adzan"
     bin.install "adzand"
     bin.install "adzantray" if File.exist?("adzantray")
+    bin.install "adzanwidget" if File.exist?("adzanwidget")
   end
 
   service do

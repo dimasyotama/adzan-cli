@@ -15,6 +15,7 @@ import (
 
 const daemonLabel = "com.github.dimasyotama.adzan"
 const trayLabel = "com.github.dimasyotama.adzan.tray"
+const widgetLabel = "com.github.dimasyotama.adzan.widget"
 
 const plistTemplate = `<?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -157,3 +158,18 @@ func DisableTray() error { return disableAgent(trayLabel) }
 func PostInstallTrayHint() string {
 	return "Load it with: launchctl load -w ~/Library/LaunchAgents/" + trayLabel + ".plist"
 }
+
+// InstallWidget writes a launchd user agent pointing at the desktop widget.
+func InstallWidget() (string, error) {
+	bin, err := spawn.FindWidget()
+	if err != nil {
+		return "", err
+	}
+	return installAgent(widgetLabel, bin)
+}
+
+// UninstallWidget removes the widget's agent plist.
+func UninstallWidget() (string, error) { return uninstallAgent(widgetLabel) }
+
+// DisableWidget unloads the widget's launch agent, best effort.
+func DisableWidget() error { return disableAgent(widgetLabel) }

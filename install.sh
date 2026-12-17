@@ -209,6 +209,9 @@ install_from_release() {
     else
         warn "this release has no adzantray for $OS/$ARCH - 'adzan tray' won't be available (build with --from-source on a Mac with Xcode tools to get it on darwin)"
     fi
+    if [ -f "$_dir/adzanwidget" ]; then
+        install -m 0755 "$_dir/adzanwidget" "$PREFIX/bin/adzanwidget"
+    fi
 }
 
 install_from_source() {
@@ -227,6 +230,10 @@ install_from_source() {
         || die "build failed"
     spin "Building adzantray" sh -c "cd '$TMP/src' && go build -trimpath -ldflags '-s -w' -o '$PREFIX/bin/adzantray' ./cmd/adzantray" \
         || warn "adzantray build failed - 'adzan tray' won't be available (on darwin this needs Xcode command line tools for cgo)"
+    if [ "$OS" = "darwin" ]; then
+        spin "Building adzanwidget" swiftc -O -o "$PREFIX/bin/adzanwidget" "$TMP/src/cmd/adzanwidget/main.swift" \
+            || warn "adzanwidget build failed - 'adzan widget' won't be available (needs Xcode command line tools)"
+    fi
 }
 
 # The two binaries must live together: the CLI looks for the daemon beside itself.
