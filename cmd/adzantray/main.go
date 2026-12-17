@@ -14,7 +14,11 @@ import (
 	"github.com/dimasyotama/adzan-cli/internal/ipc"
 )
 
-const pollInterval = 20 * time.Second
+// pollInterval is short so the "Stop Adzan" item appears promptly once the
+// adhan starts; each poll is one local-socket round trip.
+const pollInterval = 2 * time.Second
+
+var mStop *systray.MenuItem
 
 func main() {
 	systray.Run(onReady, func() {})
@@ -22,6 +26,8 @@ func main() {
 
 func onReady() {
 	systray.SetTitle("adzan")
+	mStop = systray.AddMenuItem("Stop Adzan", "Silence the adhan that is playing now")
+	mStop.Hide()
 	mQuit := systray.AddMenuItem("Quit", "Hide this icon (the daemon keeps running)")
 
 	refresh()
@@ -30,6 +36,13 @@ func onReady() {
 
 	for {
 		select {
+		case <-mStop.ClickedCh:
+			if resp, err := ipc.Send(ipc.CmdStop); err != nil {
+				systray.SetTooltip(err.Error())
+			} else if resp.Error != "" {
+				systray.SetTooltip(resp.Error)
+			}
+			refresh()
 		case <-mQuit.ClickedCh:
 			systray.Quit()
 			return
@@ -42,6 +55,7 @@ func onReady() {
 func refresh() {
 	resp, err := ipc.Send(ipc.CmdStatus)
 	if err != nil || resp.Status == nil {
+		mStop.Hide()
 		systray.SetTitle("adzan: daemon not running")
 		if err != nil && !errors.Is(err, ipc.ErrNoDaemon) {
 			systray.SetTooltip(err.Error())
@@ -52,6 +66,11 @@ func refresh() {
 	}
 
 	st := resp.Status
+	if st.Playing {
+		mStop.Show()
+	} else {
+		mStop.Hide()
+	}
 	label := st.NextName
 	if st.Muted {
 		label = "\U0001F507 " + label // 🔇

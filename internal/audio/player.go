@@ -43,11 +43,20 @@ func (p *Player) Play(path string) error {
 		return fmt.Errorf("adhan sound not found at %s: %w", path, err)
 	}
 
-	p.Stop()
-
 	argv, err := commandFor(path)
 	if err != nil {
 		return err
+	}
+
+	// Hold the lock across kill+start: otherwise two concurrent Plays (a
+	// scheduled adhan and `adzan test`) both start, the second overwrites
+	// p.cmd, and the first keeps sounding where Stop can no longer reach it.
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.cmd != nil {
+		killProcess(p.cmd)
+		p.cmd = nil
+		p.name = ""
 	}
 
 	cmd := exec.Command(argv[0], argv[1:]...)
@@ -58,11 +67,8 @@ func (p *Player) Play(path string) error {
 	if err := cmd.Start(); err != nil {
 		return fmt.Errorf("could not start %s: %w", argv[0], err)
 	}
-
-	p.mu.Lock()
 	p.cmd = cmd
 	p.name = argv[0]
-	p.mu.Unlock()
 
 	go func() {
 		_ = cmd.Wait()
