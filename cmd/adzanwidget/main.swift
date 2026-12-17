@@ -169,6 +169,18 @@ struct WidgetView: View {
                            startPoint: .topLeading, endPoint: .bottomTrailing)
         )
         .clipShape(RoundedRectangle(cornerRadius: 28, style: .continuous))
+        // Drag to move. isMovableByWindowBackground can't see through SwiftUI's
+        // own subviews, so move the window by hand, tracking the pointer in
+        // screen space (the view's own coordinates shift as the window moves).
+        .gesture(DragGesture(minimumDistance: 2)
+            .onChanged { _ in
+                guard let w = widgetWindow else { return }
+                let m = NSEvent.mouseLocation
+                let g = grab ?? NSPoint(x: m.x - w.frame.minX, y: m.y - w.frame.minY)
+                grab = g
+                w.setFrameOrigin(NSPoint(x: m.x - g.x, y: m.y - g.y))
+            }
+            .onEnded { _ in grab = nil })
         .contextMenu {
             Button("Refresh") { model.poll() }
             Button("Quit Widget") { NSApp.terminate(nil) }
@@ -262,12 +274,17 @@ struct WidgetView: View {
 
 // MARK: - window
 
-// Lets the card be dragged anywhere, and its buttons answer the first click
-// even though this window never becomes key.
+// Lets the card's buttons and drag answer the first click, even though this
+// window never becomes key.
 final class HostingView<V: View>: NSHostingView<V> {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
-    override var mouseDownCanMoveWindow: Bool { true }
 }
+
+weak var widgetWindow: NSWindow?
+// Pointer offset inside the window while dragging. A global rather than
+// @State: @State is a macro, and the command line tools ship no SwiftUI
+// macro plugin. Only touched on the main thread.
+var grab: NSPoint?
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     private var window: NSWindow!
@@ -286,18 +303,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Just above the desktop icons, below every normal window.
         window.level = NSWindow.Level(rawValue: Int(CGWindowLevelForKey(.desktopIconWindow)) + 1)
         window.collectionBehavior = [.canJoinAllSpaces, .stationary, .ignoresCycle]
-        window.isMovableByWindowBackground = true
 
         if !window.setFrameUsingName("adzanwidget"), let screen = NSScreen.main {
             let v = screen.visibleFrame
-            window.setFrameOrigin(NSPoint(x: v.maxX - size.width - 24, y: v.maxY - size.height - 24))
+            // Top-left: Finder lays desktop icons out from the top-right.
+            window.setFrameOrigin(NSPoint(x: v.minX + 24, y: v.maxY - size.height - 24))
         }
         window.setFrameAutosaveName("adzanwidget")
         window.orderFront(nil)
+        widgetWindow = window
 
         model.start()
     }
 }
+
+// One widget at a time: a second launch (re-running `adzan widget install`,
+// or login while one is already up) exits quietly. The lock is released by
+// the kernel when the process dies, so a crash never leaves it stuck.
+let lockFD = open((socketPath() as NSString).deletingLastPathComponent + "/widget.lock",
+                  O_CREAT | O_RDWR, 0o644)
+if lockFD >= 0 && flock(lockFD, LOCK_EX | LOCK_NB) != 0 { exit(0) }
 
 let app = NSApplication.shared
 app.setActivationPolicy(.accessory) // no Dock icon
