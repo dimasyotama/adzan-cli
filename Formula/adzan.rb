@@ -1,27 +1,27 @@
 class Adzan < Formula
   desc "Prayer times and the adhan, in your terminal"
   homepage "https://github.com/dimasyotama/adzan-cli"
-  version "0.1.5"
+  version "0.1.6"
 
   on_macos do
     on_arm do
-      url "https://github.com/dimasyotama/adzan-cli/releases/download/v0.1.5/adzan-0.1.5-darwin-arm64.tar.gz"
-      sha256 "560f97db45322c8d8757c8c2a99463e6331f3a9e3f508cff303f844c0c927aa4"
+      url "https://github.com/dimasyotama/adzan-cli/releases/download/v0.1.6/adzan-0.1.6-darwin-arm64.tar.gz"
+      sha256 "2aa64c0ee4aa50f5a23b6395a335baab1c7edb5251c5565d0a27968f98edaaf9"
     end
     on_intel do
-      url "https://github.com/dimasyotama/adzan-cli/releases/download/v0.1.5/adzan-0.1.5-darwin-amd64.tar.gz"
-      sha256 "47ec0f75916fd7383e624e2ac35a4f1c2fb13331e72d26360093ccec7bffe85b"
+      url "https://github.com/dimasyotama/adzan-cli/releases/download/v0.1.6/adzan-0.1.6-darwin-amd64.tar.gz"
+      sha256 "c5dd88b6a10b7a2541f50673a6d95db88351bf7b99dba6a85b3127425e72ead4"
     end
   end
 
   on_linux do
     on_arm do
-      url "https://github.com/dimasyotama/adzan-cli/releases/download/v0.1.5/adzan-0.1.5-linux-arm64.tar.gz"
-      sha256 "72456abfdae12f523f75be62155435fb5caf9ccfc7971f8830b98d14faf4e00b"
+      url "https://github.com/dimasyotama/adzan-cli/releases/download/v0.1.6/adzan-0.1.6-linux-arm64.tar.gz"
+      sha256 "2f0467ef7223a2ab20aa1fbad7fbe64947f46991b8f47b15dff4636931d7018e"
     end
     on_intel do
-      url "https://github.com/dimasyotama/adzan-cli/releases/download/v0.1.5/adzan-0.1.5-linux-amd64.tar.gz"
-      sha256 "64e3c9d7f47fc7a147cfa2f1dd720dbb6a321a4cb993a03f08d9cf7c4b9e74cc"
+      url "https://github.com/dimasyotama/adzan-cli/releases/download/v0.1.6/adzan-0.1.6-linux-amd64.tar.gz"
+      sha256 "22c3f478cba005139f0f7fa7c093df4449850c6a7a0743d7d7d9c4239b04f982"
     end
   end
 
