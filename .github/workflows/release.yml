@@ -44,8 +44,9 @@ jobs:
           # adzantray needs cgo + Cocoa on darwin, so this needs an actual
           # Mac - GitHub only hosts Apple Silicon ones now (macos-13/Intel
           # was retired), so darwin/amd64 is a clang cross-build from here
-          # (see the Makefile).
-          - runner: macos-14
+          # (see the Makefile). macos-latest, not a pinned version: pinned
+          # images get retired (macos-14 did) and the job then fails to start.
+          - runner: macos-latest
             targets: "darwin/amd64 darwin/arm64"
             name: darwin
     runs-on: ${{ matrix.runner }}
