@@ -6,12 +6,14 @@
 // widget: WidgetKit needs Xcode, a signed app bundle and a sandbox that could
 // not reach the daemon's socket. Build: swiftc -O -o adzanwidget main.swift
 import AppKit
+import CoreLocation
 import SwiftUI
 
 // MARK: - daemon IPC (mirrors internal/ipc)
 
 struct Status: Decodable {
     let location: String
+    let coords: String
     let muted: Bool
     let playing: Bool
     let next_name: String
@@ -87,6 +89,9 @@ final class Model: ObservableObject {
     @Published var status: Status?
     @Published var problem: String?
     @Published var now = Date()
+    @Published var place: String? // city name for a coordinates-only setup
+
+    private var placeFor: String?
 
     private var nextAt: Date?
     private var inFlight = false
@@ -114,6 +119,26 @@ final class Model: ObservableObject {
 
     // run sends command (if it isn't a plain status poll), then refreshes
     // the status. Only polls are deduplicated: a Stop click must never drop.
+    // A setup by coordinates labels itself with the raw numbers. Ask macOS
+    // (the lookup its Weather widget uses) for the city instead, once per
+    // location; a label the user chose, like "City, Country", is kept as is.
+    private func resolvePlace(_ st: Status) {
+        guard st.location == st.coords else { place = nil; return }
+        guard placeFor != st.coords else { return }
+        let ll = st.coords.split(separator: ",").compactMap {
+            Double($0.trimmingCharacters(in: .whitespaces))
+        }
+        guard ll.count == 2 else { return }
+        placeFor = st.coords
+        CLGeocoder().reverseGeocodeLocation(CLLocation(latitude: ll[0], longitude: ll[1])) { marks, _ in
+            guard let m = marks?.first else {
+                self.placeFor = nil // offline or throttled: retry on a later poll
+                return
+            }
+            self.place = m.locality ?? m.subAdministrativeArea ?? m.administrativeArea
+        }
+    }
+
     private func run(_ command: String) {
         if command == "status" {
             guard !inFlight else { return }
@@ -136,6 +161,7 @@ final class Model: ObservableObject {
                     self.problem = "\(e)"
                 }
                 self.nextAt = self.status.flatMap { parseDate($0.next_at) }
+                if let st = self.status { self.resolvePlace(st) }
                 if let problem { self.problem = problem }
             }
         }
@@ -217,7 +243,7 @@ struct WidgetView: View {
                     unit(s % 60, "sec")
                 }
                 Text("Until \(st.next_name)").font(.system(size: 15, weight: .semibold))
-                Text("\(st.location) • \(dateLabel)")
+                Text("\(model.place ?? st.location) • \(dateLabel)")
                     .font(.system(size: 12)).opacity(0.7).lineLimit(1)
             } else {
                 Text(model.problem ?? "loading…")
