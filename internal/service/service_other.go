@@ -24,3 +24,12 @@ func UninstallTray() (string, error) { return "", errUnsupported }
 func PostInstallTrayHint() string { return "" }
 
 func DisableTray() error { return nil }
+
+// The desktop widget is macOS-only.
+var errWidgetUnsupported = errors.New("the desktop widget is only available on macOS")
+
+func InstallWidget() (string, error) { return "", errWidgetUnsupported }
+
+func UninstallWidget() (string, error) { return "", errWidgetUnsupported }
+
+func DisableWidget() error { return nil }

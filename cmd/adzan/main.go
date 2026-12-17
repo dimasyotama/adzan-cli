@@ -72,6 +72,8 @@ func run(cmd string, args []string) error {
 		return cmdUninstallService()
 	case "tray":
 		return cmdTray(args)
+	case "widget":
+		return cmdWidget(args)
 	case "doctor":
 		return cmdDoctor()
 	case "remove", "uninstall-all":
@@ -110,6 +112,8 @@ func usage() {
     adzan uninstall       remove it
     adzan tray install    show the next prayer in the menu bar / tray
     adzan tray uninstall  remove it
+    adzan widget install  pin prayer times to the desktop (macOS)
+    adzan widget uninstall remove it
     adzan doctor          check audio, config and daemon health
     adzan update          update to the latest release
     adzan remove          uninstall adzan completely
@@ -357,6 +361,39 @@ func cmdTray(args []string) error {
 	}
 }
 
+func cmdWidget(args []string) error {
+	sub := ""
+	if len(args) > 0 {
+		sub = args[0]
+	}
+	switch sub {
+	case "install":
+		if _, err := ensureConfigured(); err != nil {
+			return err
+		}
+		path, err := service.InstallWidget()
+		if err != nil {
+			return err
+		}
+		fmt.Printf("  %s %s\n", ui.Green("OK"), "Widget installed at "+ui.Dim(path))
+		if err := spawn.StartWidget(); err != nil {
+			return fmt.Errorf("could not start it now: %w (it will appear at next login)", err)
+		}
+		fmt.Printf("  %s %s\n", ui.Green("OK"), "Widget started - drag it where you like, right-click to quit")
+		return nil
+	case "uninstall":
+		_ = service.DisableWidget()
+		path, err := service.UninstallWidget()
+		if err != nil {
+			return err
+		}
+		fmt.Printf("  %s %s\n", ui.Green("OK"), "Widget removed: "+ui.Dim(path))
+		return nil
+	default:
+		return fmt.Errorf("usage: adzan widget install|uninstall")
+	}
+}
+
 // installTray writes the login-item file and launches the icon right away,
 // so the user sees it working instead of having to log out and back in.
 func installTray() error {
@@ -464,6 +501,9 @@ func cmdRemove(args []string) error {
 	}
 	if plan.TrayServiceFile != "" {
 		fmt.Println("    " + plan.TrayServiceFile)
+	}
+	if plan.WidgetServiceFile != "" {
+		fmt.Println("    " + plan.WidgetServiceFile)
 	}
 	if plan.ConfigDir != "" {
 		if keepConfig {

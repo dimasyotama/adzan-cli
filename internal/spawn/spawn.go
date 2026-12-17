@@ -25,6 +25,9 @@ func DaemonName() string { return exeName("adzand") }
 // TrayName is the menu bar / tray executable, looked for next to the CLI first.
 func TrayName() string { return exeName("adzantray") }
 
+// WidgetName is the macOS desktop widget executable.
+func WidgetName() string { return exeName("adzanwidget") }
+
 // findBinary locates a companion executable: alongside the CLI, then on PATH.
 func findBinary(name string) (string, error) {
 	self, err := os.Executable()
@@ -45,6 +48,9 @@ func FindDaemon() (string, error) { return findBinary(DaemonName()) }
 
 // FindTray locates the tray binary: alongside the CLI, then on PATH.
 func FindTray() (string, error) { return findBinary(TrayName()) }
+
+// FindWidget locates the desktop widget binary: alongside the CLI, then on PATH.
+func FindWidget() (string, error) { return findBinary(WidgetName()) }
 
 // Start launches the daemon detached and waits briefly for it to answer.
 func Start() error {
@@ -95,8 +101,13 @@ func Start() error {
 
 // StartTray launches the menu bar icon detached. There is no socket to
 // confirm against, so a clean exec.Start is all the guarantee there is.
-func StartTray() error {
-	bin, err := FindTray()
+func StartTray() error { return startDetached(FindTray) }
+
+// StartWidget launches the desktop widget detached, like StartTray.
+func StartWidget() error { return startDetached(FindWidget) }
+
+func startDetached(find func() (string, error)) error {
+	bin, err := find()
 	if err != nil {
 		return err
 	}
@@ -104,7 +115,7 @@ func StartTray() error {
 	cmd.Stdin = nil
 	detach(cmd)
 	if err := cmd.Start(); err != nil {
-		return fmt.Errorf("could not start the tray icon: %w", err)
+		return fmt.Errorf("could not start %s: %w", filepath.Base(bin), err)
 	}
 	return cmd.Process.Release()
 }

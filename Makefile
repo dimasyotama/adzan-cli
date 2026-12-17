@@ -7,6 +7,14 @@ GOFLAGS := -trimpath -ldflags "$(LDFLAGS)"
 
 BIN := bin
 
+# adzanwidget (the macOS desktop widget) is one SwiftUI file; swiftc ships with
+# the Xcode command line tools, so no Xcode project is needed. macOS 13 is the
+# oldest target whose Swift runtime needs no compatibility libs (the
+# command line tools only ship those for arm64, so x86_64 would not link).
+SWIFTC := swiftc -O -target $$(uname -m)-apple-macos13
+
+HOST_OS := $(shell uname -s | tr A-Z a-z)
+
 .PHONY: all build test vet fmt clean install uninstall release size formula deb dist
 
 all: build
@@ -16,6 +24,7 @@ build:
 	go build $(GOFLAGS) -o $(BIN)/adzan  ./cmd/adzan
 	go build $(GOFLAGS) -o $(BIN)/adzand ./cmd/adzand
 	go build $(GOFLAGS) -o $(BIN)/adzantray ./cmd/adzantray
+	@if [ "$(HOST_OS)" = "darwin" ]; then $(SWIFTC) -o $(BIN)/adzanwidget cmd/adzanwidget/main.swift; fi
 	@echo
 	@ls -lh $(BIN)
 
@@ -35,10 +44,11 @@ install: build
 	install -m 0755 $(BIN)/adzan     $(PREFIX)/bin/adzan
 	install -m 0755 $(BIN)/adzand    $(PREFIX)/bin/adzand
 	install -m 0755 $(BIN)/adzantray $(PREFIX)/bin/adzantray
+	@if [ -f $(BIN)/adzanwidget ]; then install -m 0755 $(BIN)/adzanwidget $(PREFIX)/bin/adzanwidget; fi
 	@echo "installed to $(PREFIX)/bin - make sure it is on your PATH"
 
 uninstall:
-	rm -f $(PREFIX)/bin/adzan $(PREFIX)/bin/adzand $(PREFIX)/bin/adzantray
+	rm -f $(PREFIX)/bin/adzan $(PREFIX)/bin/adzand $(PREFIX)/bin/adzantray $(PREFIX)/bin/adzanwidget
 
 clean:
 	rm -rf $(BIN) dist
@@ -49,8 +59,7 @@ clean:
 # `make release` runs on a Mac at all, it can build adzantray for both darwin
 # arches - it just can't build it anywhere else (no Cocoa toolchain there).
 # linux/windows have no such requirement (pure Go, CGO_ENABLED=0 is fine),
-# so they always get it.
-HOST_OS := $(shell uname -s | tr A-Z a-z)
+# so they always get it. adzanwidget is the same story: swiftc, Mac only.
 
 # TARGETS lets CI split the build across runners (a macOS runner for darwin,
 # so adzantray gets built there too) - defaults to everything, for a plain
@@ -70,8 +79,9 @@ release:
 		elif [ "$(HOST_OS)" = "darwin" ]; then \
 			_cc_arch=$$arch; [ "$$arch" = "amd64" ] && _cc_arch=x86_64; \
 			CGO_ENABLED=1 GOOS=darwin GOARCH=$$arch CC="clang -arch $$_cc_arch" go build $(GOFLAGS) -o $$out/adzantray ./cmd/adzantray || exit 1; \
+			swiftc -O -target $$_cc_arch-apple-macos13 -o $$out/adzanwidget cmd/adzanwidget/main.swift || exit 1; \
 		else \
-			echo "skipping adzantray for $$target - not building on a Mac"; \
+			echo "skipping adzantray and adzanwidget for $$target - not building on a Mac"; \
 		fi; \
 		cp README.md $$out/; \
 		tar -czf $$out.tar.gz -C dist $$(basename $$out); \

@@ -64,6 +64,7 @@ adzan install   # systemd user unit (Linux) or launchd agent (macOS) -
 | `adzan reload` | Re-read config after hand-editing it |
 | `adzan install` / `uninstall` | Add/remove the login service |
 | `adzan tray install` / `uninstall` | Menu bar / tray icon (Linux, macOS) |
+| `adzan widget install` / `uninstall` | Desktop widget (macOS) |
 | `adzan doctor` | Health check |
 | `adzan update` | Update to latest release |
 | `adzan remove` | Uninstall everything (`--keep-config`, `--yes`) |
@@ -75,6 +76,10 @@ adzan install   # systemd user unit (Linux) or launchd agent (macOS) -
 `adzan tray install`, in the macOS menu bar:
 
 ![adzan tray](docs/img/tray.png)
+
+`adzan widget install`, pinned to the macOS desktop (drag to move, right-click to quit):
+
+![adzan widget](docs/img/widget.png)
 
 ## Uninstall
 

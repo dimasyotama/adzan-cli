@@ -24,11 +24,12 @@ const InstallScriptURL = "https://raw.githubusercontent.com/dimasyotama/adzan-cl
 // Plan is what a removal would touch, gathered before anything is deleted so
 // the user can see the full list and say no.
 type Plan struct {
-	Binaries        []string
-	ServiceFile     string
-	TrayServiceFile string
-	ConfigDir       string
-	DaemonUp        bool
+	Binaries          []string
+	ServiceFile       string
+	TrayServiceFile   string
+	WidgetServiceFile string
+	ConfigDir         string
+	DaemonUp          bool
 }
 
 // BuildPlan inspects the system without changing it.
@@ -46,9 +47,11 @@ func BuildPlan() (*Plan, error) {
 			p.Binaries = append(p.Binaries, daemon)
 		}
 
-		tray := filepath.Join(filepath.Dir(self), spawn.TrayName())
-		if _, err := os.Stat(tray); err == nil {
-			p.Binaries = append(p.Binaries, tray)
+		for _, name := range []string{spawn.TrayName(), spawn.WidgetName()} {
+			bin := filepath.Join(filepath.Dir(self), name)
+			if _, err := os.Stat(bin); err == nil {
+				p.Binaries = append(p.Binaries, bin)
+			}
 		}
 	}
 
@@ -60,6 +63,7 @@ func BuildPlan() (*Plan, error) {
 
 	p.ServiceFile = servicePath("adzan.service", "com.github.dimasyotama.adzan.plist")
 	p.TrayServiceFile = servicePath("adzan-tray.service", "com.github.dimasyotama.adzan.tray.plist")
+	p.WidgetServiceFile = servicePath("", "com.github.dimasyotama.adzan.widget.plist")
 	return p, nil
 }
 
@@ -110,6 +114,15 @@ func Remove(p *Plan, keepConfig bool) []string {
 			log = append(log, "removed "+p.TrayServiceFile)
 		} else {
 			log = append(log, "could not remove "+p.TrayServiceFile+": "+err.Error())
+		}
+	}
+
+	if p.WidgetServiceFile != "" {
+		_ = service.DisableWidget()
+		if _, err := service.UninstallWidget(); err == nil {
+			log = append(log, "removed "+p.WidgetServiceFile)
+		} else {
+			log = append(log, "could not remove "+p.WidgetServiceFile+": "+err.Error())
 		}
 	}
 
