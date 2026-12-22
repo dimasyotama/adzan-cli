@@ -162,3 +162,9 @@ together — running them separately wipes `dist/` out from under each other).
 
 The repo ships one adhan recording. If you fork/publish this, make sure you
 have the right to redistribute whatever audio you bundle.
+
+## License
+
+[MIT](LICENSE): free to use, modify and redistribute, commercially or not,
+as long as the copyright notice is kept. This covers the code; the bundled
+adhan recording is not covered (see the note above).

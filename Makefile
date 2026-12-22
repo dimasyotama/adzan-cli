@@ -83,7 +83,7 @@ release:
 		else \
 			echo "skipping adzantray and adzanwidget for $$target - not building on a Mac"; \
 		fi; \
-		cp README.md $$out/; \
+		cp README.md LICENSE $$out/; \
 		tar -czf $$out.tar.gz -C dist $$(basename $$out); \
 		rm -rf $$out; \
 		echo "built $$out.tar.gz"; \
